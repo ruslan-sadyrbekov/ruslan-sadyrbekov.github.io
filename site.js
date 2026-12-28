@@ -1,0 +1,207 @@
+(() => {
+  'use strict';
+  const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+  const html=document.documentElement;
+  const de=html.lang==='de', t=(en,ger)=>de?ger:en;
+  const format=(n,d=2)=>n.toLocaleString(html.lang,{maximumFractionDigits:d,minimumFractionDigits:d});
+  const theme=$('.theme');
+  function showTheme(){
+    const dark=html.dataset.theme==='dark';
+    theme.setAttribute('aria-pressed',String(dark));
+    theme.title=dark?t('Switch to light mode','Zum hellen Design wechseln'):t('Switch to dark mode','Zum dunklen Design wechseln');
+    $('meta[name=theme-color]').content=dark?'#0e1c21':'#f6f9fa';
+  }
+  theme.onclick=()=>{
+    html.dataset.theme=html.dataset.theme==='dark'?'light':'dark';
+    try{localStorage.setItem('rs-theme',html.dataset.theme)}catch(e){}
+    showTheme();
+  };
+  showTheme();
+
+  // Two fictional copies of one document. The reference amount stays fixed.
+  const samples=all('[data-amount]');
+  const original=Number(samples[0].dataset.amount);
+  function compareDocument(button){
+    const amount=Number(button.dataset.amount);
+    const matches=amount===original;
+    for(const choice of samples) choice.setAttribute('aria-pressed',String(choice===button));
+    $('.bank-demo').dataset.match=String(matches);
+    $('#doc-value').textContent=format(amount,0);
+    const values=t('Document ','Dokument ')+format(amount,0)+t(' KGS. On file ',' KGS. Hinterlegt ')+format(original,0)+' KGS. ';
+    $('#comparison').textContent=values+(matches?t('Amount matches.','Betrag stimmt.'):t('Amount differs.','Betrag weicht ab.'));
+  }
+  for(const sample of samples) sample.onclick=()=>compareDocument(sample);
+  compareDocument(samples[0]);
+  const menu=$('#menu'), menuBtn=$('.menu-btn');
+  function toggleMenu(on){
+    menuBtn.setAttribute('aria-expanded',String(on));menu.classList.toggle('open',on);
+  }
+  menuBtn.onclick=()=>toggleMenu(!menu.classList.contains('open'));
+  document.addEventListener('click',e=>{if(!e.target.closest('.menu-btn'))toggleMenu(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open')){toggleMenu(false);menuBtn.focus()}});
+  document.addEventListener('focusin',e=>{if(!e.target.closest('header'))toggleMenu(false)});
+  matchMedia('(max-width:780px)').addEventListener('change',()=>toggleMenu(false));
+  const allDialogs=all('dialog');
+  let active,lastAnchor,restore;
+  function route(){
+    let id=location.hash.slice(1);
+    const dlg=allDialogs.find(d=>d.id==='case-'+id);
+    if(active&&active!==dlg){const old=active;active=null;old.close()}
+    if(dlg&&!dlg.open){
+      active=dlg;dlg.showModal();dlg.scrollTop=0;
+      if(id==='catalogue'&&innerWidth>720)$('#search').focus({preventScroll:true});
+    }
+    if(!dlg&&restore){restore.focus({preventScroll:true});restore=null}
+  }
+  function hide(){
+    if(!active)return;
+    if(history.state?.rsCase===active.id){history.back()}
+    else {history.replaceState(null,'',lastAnchor||'#work');route();$('#work').scrollIntoView()}
+  }
+  for(const a of all('[data-show]')){
+    a.onclick=e=>{
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+      e.preventDefault();restore=a;lastAnchor=location.hash;
+      try{history.pushState({rsCase:'case-'+a.dataset.show},'',a.getAttribute('href'))}
+      catch(e){location.hash=a.dataset.show}
+      route();
+    };
+  }
+  for(const d of allDialogs){
+    d.querySelector('.close').onclick=hide;
+    d.oncancel=e=>{e.preventDefault();hide()};
+    d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hide()}};
+  }
+  addEventListener('popstate',route);addEventListener('hashchange',route);
+  if(location.hash==='#catalogue'||allDialogs.some(d=>d.id==='case-'+location.hash.slice(1)))route();
+  for(const a of all('[data-locale]')){
+    a.addEventListener('click',e=>{
+      if(a.hasAttribute('aria-current')){e.preventDefault();return}
+      if(e.metaKey||e.ctrlKey||e.shiftKey)return;
+      const section=['contact','about','experience','work'].find(id=>$('#'+id).getBoundingClientRect().top<=innerHeight*.42);
+      a.hash=section?'#'+section:'';
+    });
+  }
+
+  // Local search across both language versions, including repository technologies.
+  const input=$('#search'),entries=all('#results li'),filters=all('[data-type]');
+  let category='all';
+  const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  function filter(){
+    const tokens=normalize(input.value).trim().split(/\s+/);
+    let count=0;
+    for(const li of entries){
+      const matches=category==='all'||li.dataset.group===category;
+      li.hidden=!(matches&&tokens.every(q=>normalize(li.dataset.index).includes(q)));
+      if(!li.hidden)count++;
+    }
+    filters.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.type===category)));
+    $('#found').textContent=count+' / '+entries.length+' '+t('projects','Projekte');$('#none').hidden=count>0;
+  }
+  filters.forEach(b=>b.onclick=()=>{category=b.dataset.type;filter()});
+  input.oninput=filter;
+  $('#clear').onclick=()=>{input.value='';category='all';filter();input.focus()};
+  filter();
+  // Only aggregated results are bundled. All comparisons use the same test rows.
+  const crm=JSON.parse($('#data').textContent);
+  const counts=JSON.parse($('#counts').textContent);
+  const whole=n=>format(n,0);
+  const percent=(n,total)=>format(100*n/total,1)+t('%',' %');
+  function select(buttons,chosen){
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)));
+  }
+  function options(name,update){
+    const box=$('#case-'+name);
+    const buttons=Array.from(box.querySelectorAll('[data-pick]'));
+    function choose(i){
+      select(buttons,i);
+      box.querySelector('.insight').textContent=update(box,i);
+    }
+    buttons.forEach((b,i)=>b.onclick=()=>choose(i));
+    choose(0);
+    return choose;
+  }
+  function bar(box,cls,value,total,showRate=true){
+    const suffix=showRate?' · '+percent(value,total):' / '+whole(total);
+    box.querySelector('.'+cls+' b').textContent=whole(value)+suffix;
+    box.querySelector('.'+cls+' i').style.width=100*value/total+'%';
+  }
+
+  const margin=$('#margin');
+  let deliveryView=0;
+  const setWindow=options('delivery',(box,view)=>{
+    deliveryView=view;
+    const days=Number(margin.value);
+    const duration=whole(days)+(days===1?t(' day',' Tag'):t(' days',' Tage'));
+    const limit='±'+duration;
+    $('#days').textContent=limit;
+    margin.setAttribute('aria-valuetext',limit);
+    const [median,model]=counts.delivery.map(series=>series[days-1][view]);
+    bar(box,'base',median,18603);
+    bar(box,'model',model,18603);
+    const diff=whole(Math.abs(model-median));
+    if(view===1){
+      const late=whole(model);
+      return t('Regression underestimated delivery time by more than '+duration+' on '+late+' orders. That’s '+diff+' fewer than the median.',
+        'Bei '+late+' Bestellungen war die Lieferzeit mehr als '+whole(days)+(days===1?' Tag':' Tage')+' länger als von der Regression geschätzt. Das sind '+diff+' weniger als beim Median.');
+    }
+    const winner=model>median?t('the regression model','der Regression'):t('the median','dem Median');
+    return t('With '+winner+', '+diff+' more forecasts were within '+duration+' of the actual delivery time.',
+      'Mit '+winner+' lagen '+diff+' Prognosen mehr im gewählten Zeitfenster.');
+  });
+  margin.oninput=()=>setWindow(deliveryView);
+
+  const sources=all('[data-channel]');
+  let currentSource=0,denominator=0;
+  const showSource=options('crm',(_,view)=>{
+    denominator=view;
+    select(sources,currentSource);
+    sources.forEach((button,j)=>{
+      const row=crm[j];
+      const base=view===0?row.known_users:row.unique_users;
+      button.querySelector('b').textContent=percent(row.converted_users,base);
+      button.querySelector('em').style.width=100*row.converted_users/base+'%';
+    });
+    const row=crm[currentSource];
+    const name=sources[currentSource].querySelector('span').textContent;
+    const {converted_users:c,known_users:k,unique_users:n,conflicting_users:f,unknown_users:u}=row;
+    const size=view===0?k:n;
+    const share=percent(c,size);
+    const explanation=view===0
+      ? t(' visitors with a clear status',' Besuchern mit eindeutigem Status')
+      : t(' visitors overall',' Besuchern insgesamt');
+    return name+' · '+c+t(' conversions from ',' Abschlüsse bei ')+size+explanation+' ('+share+'). '+
+      t(f+' conflicting statuses and '+u+' missing.',f+' Angaben sind widersprüchlich, '+u+' fehlen.');
+  });
+  sources.forEach((button,j)=>button.onclick=()=>{currentSource=j;showSource(denominator)});
+
+  options('movies',(box,inner)=>{
+    box.querySelector('[data-empty="1"]').hidden=Boolean(inner);
+    return inner
+      ? t('4 rows, 3 films. The Quiet Atlas drops out because it has no genre. Morning Tram stays despite its missing year.',
+          '4 Zeilen, 3 Filme. The Quiet Atlas fällt ohne Genre weg. Morning Tram bleibt trotz fehlender Jahresangabe erhalten.')
+      : t('5 rows, 4 films. The Clockmakers appears twice, once per genre. The Quiet Atlas stays even without a genre.',
+          '5 Zeilen, 4 Filme. The Clockmakers erscheint zweimal, einmal pro Genre. The Quiet Atlas bleibt auch ohne Genre erhalten.');
+  });
+
+  options('titanic',(box,choice)=>{
+    const [survivors,others]=counts.classifiers[choice];
+    bar(box,'survivors',survivors,86,false);
+    bar(box,'others',others,137,false);
+    const correct=survivors+others;
+    const errors=t((86-survivors)+' survivors missed, '+(137-others)+' false positives.',
+      (86-survivors)+' Überlebende übersehen, '+(137-others)+' falsch positive Fälle.');
+    return t(correct+' of 223 correct (',correct+' von 223 richtig (')+percent(correct,223)+'). '+errors;
+  });
+  let timer;
+  $('.copy').onclick=async()=>{
+    const email=$('.email a');
+    try{
+      await navigator.clipboard.writeText(email.textContent);$('#feedback').textContent=t('Address copied','Adresse kopiert');
+    }catch(error){
+      const range=document.createRange();range.selectNodeContents(email);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
+      $('#feedback').textContent=t('Address selected. Use Copy.','Adresse markiert. Bitte kopieren.');
+    }
+    clearTimeout(timer);timer=setTimeout(()=>{$('#feedback').textContent=''},4000);
+  };
+})();
