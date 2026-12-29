@@ -81,7 +81,7 @@
     a.addEventListener('click',e=>{
       if(a.hasAttribute('aria-current')){e.preventDefault();return}
       if(e.metaKey||e.ctrlKey||e.shiftKey)return;
-      const section=['contact','about','experience','work'].find(id=>$('#'+id).getBoundingClientRect().top<=innerHeight*.42);
+      const section=['contact','education','about','experience','work'].find(id=>$('#'+id).getBoundingClientRect().top<=innerHeight*.42);
       a.hash=section?'#'+section:'';
     });
   }
@@ -145,11 +145,10 @@
     bar(box,'model',model,18603);
     const diff=whole(Math.abs(model-median));
     if(view===1){
-      const late=whole(model);
-      return t('Regression underestimated delivery time by more than '+duration+' on '+late+' orders. That’s '+diff+' fewer than the median.',
-        'Bei '+late+' Bestellungen war die Lieferzeit mehr als '+whole(days)+(days===1?' Tag':' Tage')+' länger als von der Regression geschätzt. Das sind '+diff+' weniger als beim Median.');
+      return t(whole(model)+' orders arrived more than '+duration+' later than the individual forecast. That’s '+diff+' fewer than with a single estimate.',
+        whole(model)+' Lieferungen kamen mehr als '+whole(days)+(days===1?' Tag':' Tage')+' später als einzeln vorhergesagt. Das sind '+diff+' weniger als bei einer festen Lieferzeit.');
     }
-    const winner=model>median?t('the regression model','der Regression'):t('the median','dem Median');
+    const winner=model>median?t('the forecast per order','der Einzelprognose'):t('one estimate for all','einer festen Lieferzeit');
     return t('With '+winner+', '+diff+' more forecasts were within '+duration+' of the actual delivery time.',
       'Mit '+winner+' lagen '+diff+' Prognosen mehr im gewählten Zeitfenster.');
   });
@@ -175,7 +174,8 @@
       ? t(' visitors with a clear status',' Besuchern mit eindeutigem Status')
       : t(' visitors overall',' Besuchern insgesamt');
     return name+' · '+c+t(' conversions from ',' Abschlüsse bei ')+size+explanation+' ('+share+'). '+
-      t(f+' conflicting statuses and '+u+' missing.',f+' Angaben sind widersprüchlich, '+u+' fehlen.');
+      t('For '+(f+u)+' of '+n+' visitors, the outcome is unclear. '+f+' records conflict and '+u+' are missing.',
+        'Bei '+(f+u)+' von '+n+' Besuchern ist das Ergebnis offen. '+f+' Angaben widersprechen sich, '+u+' fehlen.');
   });
   sources.forEach((button,j)=>button.onclick=()=>{currentSource=j;showSource(denominator)});
 
@@ -191,11 +191,19 @@
   options('signs',(box,actual)=>{
     const row=counts.signs[actual];
     const total=row.reduce((sum,n)=>sum+n,0), correct=row[actual];
-    const mistakes=row.map((n,label)=>({n,label})).filter(m=>m.n && m.label!==actual)
-      .sort((a,b)=>b.n-a.n||a.label-b.label).map(m=>m.label+' ('+m.n+'×)');
+    const errors=row.map((n,label)=>({n,label})).filter(m=>m.n && m.label!==actual)
+      .sort((a,b)=>b.n-a.n||a.label-b.label);
+    const groups=[{n:correct,label:actual},...errors];
+    box.querySelector('.sign-tiles').innerHTML=groups.map(({n,label})=>
+      ('<span class="'+(label===actual?'hit':'miss')+'">'+label+'</span>').repeat(n)
+    ).join('');
+    box.querySelector('.right-count').textContent=correct+t(' correct',' richtig');
+    box.querySelector('.wrong-count').textContent=(total-correct)+t(' incorrect',' falsch');
+    box.querySelector('.signs').dataset.actual=String(actual);
     const score=t('Sign ','Zeichen ')+actual+' · '+correct+t(' of ',' von ')+total+
       t(' correct (',' richtig (')+percent(correct,total)+').';
-    return mistakes.length ? score+t(' Misread as ',' Verwechselt mit ')+mistakes.join(', ')+'.' : score;
+    const mistakes=errors.map(m=>m.label+' ('+m.n+'×)').join(', ');
+    return mistakes ? score+t(' Misread as ',' Verwechselt mit ')+mistakes+'.' : score;
   },2);
   let timer;
   $('.copy').onclick=async()=>{
