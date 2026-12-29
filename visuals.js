@@ -234,13 +234,15 @@
       }
       p.setTransform(1,0,0,1,0,0);
     }
-    if(what==='titanic'){
-      box(0,0,W,H,'#cfe7eb');
-      for(let i=0;i<3;i++)for(let j=0;j<2**i;j++){
-        let x=200*(j+.5)/(2**i),y=30+i*46;
-        if(i>0)line('M'+(200*(Math.floor(j/2)+.5)/(2**(i-1)))+' '+(y-46)+'L'+x+' '+y,'#23716f',3);
-      }
-      for(let i=0;i<3;i++)for(let j=0;j<2**i;j++)circle(200*(j+.5)/(2**i),30+i*46,i==0?13:10,j===2?'#cc763b':'#126968');
+    if(what==='signs'){
+      const matrix=JSON.parse(document.querySelector('#counts').textContent).signs;
+      box(0,0,W,H,gradient(0,0,W,H,'#163837','#0d232b'));
+      matrix.forEach((row,i)=>row.forEach((count,j)=>{
+        const shade=i===j?'#7cedc8':count?'#ffbd7d':'#315258';
+        p.globalAlpha=i===j ? .45+count/35 : count ? .4+.2*count : .72;
+        box(32+j*23,10+i*23,20,20,shade);
+      }));
+      p.globalAlpha=1;
     }
     if(what==='fractal')mandel(c,9);
     const img=p.getImageData(0,0,W,H),d=img.data;

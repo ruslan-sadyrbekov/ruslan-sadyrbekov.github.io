@@ -229,6 +229,28 @@ dialog[open]{animation:reveal .18s ease-out}
 .metric b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .metric div,.channel i{display:block;width:100%;border-radius:.3rem;overflow:hidden;background:color-mix(in srgb,var(--sub) 14%,transparent)}
 .metric i,.channel em{height:.7rem;display:block;background:var(--accent);border-radius:.3rem;transition:width .16s}
+.signs .matrix-help{margin:0 0 .75rem;color:var(--sub)}
+.matrix{--label:2.7rem;--gap:.24rem;display:grid;gap:var(--gap);font-size:.94rem}
+.matrix-label{margin-left:calc(var(--label) + var(--gap));text-align:center;font-weight:690;font-size:.86rem;color:var(--sub)}
+.matrix-head,.sign-row{display:grid;grid-template-columns:var(--label) repeat(6,minmax(0,1fr));gap:var(--gap);text-align:center;align-items:stretch}
+.matrix-head{font-size:.85rem;font-weight:650;color:var(--sub);padding-block:.15rem}
+.sign-row{min-height:2.55rem;border-radius:.44rem;line-height:1.15;transition:box-shadow .12s}
+.sign-row>*{display:grid;place-items:center;border-radius:.32rem}
+.sign-row strong{border:1px solid color-mix(in srgb,var(--sub) 44%,transparent);background:var(--block);font-weight:770}
+.sign-row .hit{font-weight:800;color:var(--accent);background:var(--active)}
+.sign-row .miss{font-weight:680;background:#f8e6d1;color:#854111}
+:root[data-theme=dark] .sign-row .miss{background:#473329;color:#ffc58c}
+.sign-row .zero{color:var(--sub);background:color-mix(in srgb,var(--fine) 40%,transparent);font-size:.8rem}
+.sign-row:hover strong{border-color:var(--accent)}
+.sign-row[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
+.sign-row[aria-pressed=true] strong{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.sign-row:focus-visible{z-index:1}
+.signs .insight{min-height:4.05rem}
+@media (max-width:440px){
+ .matrix{--label:2.3rem;--gap:.2rem;font-size:.9rem}
+ .sign-row{min-height:2.75rem}
+ .signs .insight{min-height:5.5rem}
+}
 .metric.base i{background:#849c9d}
 .channel{display:grid;grid-template-columns:6rem auto 4.65rem;align-items:center;text-align:left;width:100%;gap:.6rem;padding:.54rem .25rem;font-size:.95rem;border-radius:.28rem}
 .channel b{text-align:right}

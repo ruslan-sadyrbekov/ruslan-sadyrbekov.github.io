@@ -45,6 +45,10 @@
   let active,lastAnchor,restore;
   function route(){
     let id=location.hash.slice(1);
+    if(id==='titanic'){
+      id='catalogue';
+      input.value='Titanic';category='all';filter();
+    }
     const dlg=allDialogs.find(d=>d.id==='case-'+id);
     if(active&&active!==dlg){const old=active;active=null;old.close()}
     if(dlg&&!dlg.open){
@@ -73,7 +77,6 @@
     d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hide()}};
   }
   addEventListener('popstate',route);addEventListener('hashchange',route);
-  if(location.hash==='#catalogue'||allDialogs.some(d=>d.id==='case-'+location.hash.slice(1)))route();
   for(const a of all('[data-locale]')){
     a.addEventListener('click',e=>{
       if(a.hasAttribute('aria-current')){e.preventDefault();return}
@@ -102,6 +105,7 @@
   input.oninput=filter;
   $('#clear').onclick=()=>{input.value='';category='all';filter();input.focus()};
   filter();
+  if(location.hash==='#titanic'||allDialogs.some(d=>d.id==='case-'+location.hash.slice(1)))route();
   // Only aggregated results are bundled. All comparisons use the same test rows.
   const crm=JSON.parse($('#data').textContent);
   const counts=JSON.parse($('#counts').textContent);
@@ -110,7 +114,7 @@
   function select(buttons,chosen){
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)));
   }
-  function options(name,update){
+  function options(name,update,initial=0){
     const box=$('#case-'+name);
     const buttons=Array.from(box.querySelectorAll('[data-pick]'));
     function choose(i){
@@ -118,7 +122,7 @@
       box.querySelector('.insight').textContent=update(box,i);
     }
     buttons.forEach((b,i)=>b.onclick=()=>choose(i));
-    choose(0);
+    choose(initial);
     return choose;
   }
   function bar(box,cls,value,total,showRate=true){
@@ -184,15 +188,15 @@
           '5 Zeilen, 4 Filme. The Clockmakers erscheint zweimal, einmal pro Genre. The Quiet Atlas bleibt auch ohne Genre erhalten.');
   });
 
-  options('titanic',(box,choice)=>{
-    const [survivors,others]=counts.classifiers[choice];
-    bar(box,'survivors',survivors,86,false);
-    bar(box,'others',others,137,false);
-    const correct=survivors+others;
-    const errors=t((86-survivors)+' survivors missed, '+(137-others)+' false positives.',
-      (86-survivors)+' Überlebende übersehen, '+(137-others)+' falsch positive Fälle.');
-    return t(correct+' of 223 correct (',correct+' von 223 richtig (')+percent(correct,223)+'). '+errors;
-  });
+  options('signs',(box,actual)=>{
+    const row=counts.signs[actual];
+    const total=row.reduce((sum,n)=>sum+n,0), correct=row[actual];
+    const mistakes=row.map((n,label)=>({n,label})).filter(m=>m.n && m.label!==actual)
+      .sort((a,b)=>b.n-a.n||a.label-b.label).map(m=>m.label+' ('+m.n+'×)');
+    const score=t('Sign ','Zeichen ')+actual+' · '+correct+t(' of ',' von ')+total+
+      t(' correct (',' richtig (')+percent(correct,total)+').';
+    return mistakes.length ? score+t(' Misread as ',' Verwechselt mit ')+mistakes.join(', ')+'.' : score;
+  },2);
   let timer;
   $('.copy').onclick=async()=>{
     const email=$('.email a');
