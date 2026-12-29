@@ -164,6 +164,7 @@ h3{font-weight:740;line-height:1.29;letter-spacing:-.038em}
 .education li{border-bottom:1px solid var(--fine);padding:1.2rem 0;display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
 .education strong{font-size:1.05rem;line-height:1.5;letter-spacing:-.022em}
 .education span,.education time{display:block;font-size:.93rem;margin-top:.18rem}
+.education .honours{color:var(--accent);font-weight:680;margin-top:.35rem}
 .education time{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.875rem}
 footer{background:var(--footer);color:#f4fbf7}
 footer .bio-grid{grid-template-columns:1fr 35%;padding-block:5.35rem}
