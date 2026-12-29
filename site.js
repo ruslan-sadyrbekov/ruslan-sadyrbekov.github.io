@@ -110,7 +110,7 @@
   const crm=JSON.parse($('#data').textContent);
   const counts=JSON.parse($('#counts').textContent);
   const whole=n=>format(n,0);
-  const percent=(n,total)=>format(100*n/total,1)+t('%',' %');
+  const percent=(n,total)=>format(100*n/total,1)+t('%','\u00a0%');
   function select(buttons,chosen){
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)));
   }
