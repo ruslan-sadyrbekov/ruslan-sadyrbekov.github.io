@@ -65,7 +65,7 @@
   for(const a of all('[data-show]')){
     a.onclick=e=>{
       if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
-      e.preventDefault();restore=a;lastAnchor=location.hash;
+      e.preventDefault();restore=a;lastAnchor=['#about','#contact','#experience','#education','#work','#downloads','#top'].includes(location.hash)?location.hash:'#work';
       try{history.pushState({rsCase:'case-'+a.dataset.show},'',a.getAttribute('href'))}
       catch(e){location.hash=a.dataset.show}
       route();
@@ -81,7 +81,7 @@
     a.addEventListener('click',e=>{
       if(a.hasAttribute('aria-current')){e.preventDefault();return}
       if(e.metaKey||e.ctrlKey||e.shiftKey)return;
-      const section=['contact','education','about','experience','work'].find(id=>$('#'+id).getBoundingClientRect().top<=innerHeight*.42);
+      const section=['downloads','contact','education','about','experience','work'].find(id=>$('#'+id).getBoundingClientRect().top<=innerHeight*.42);
       a.hash=section?'#'+section:'';
     });
   }
@@ -131,6 +131,19 @@
     box.querySelector('.'+cls+' i').style.width=100*value/total+'%';
   }
 
+  const weight=$('#cost-weight'),extra=$('#extra-visitors');
+  weight.oninput=()=>{
+    const k=Number(weight.value),state=k*445+368,model=k*398+595;
+    $('#factor').textContent=format(k,1)+'×';
+    const winner=state<model?t('State median','Regionaler Median'):t('Regression','Regression');
+    $('#penalty').textContent=winner+' · '+format(Math.min(state,model),1)+t(' vs ',' statt ')+format(Math.max(state,model),1)+t(' penalty points',' Strafpunkte');
+  };
+  extra.oninput=()=>{
+    const additional=Number(extra.value),sum=8+additional;
+    $('#extra-count').textContent=additional+' / 11';
+    $('#scenario-rate').textContent=t('Scenario','Szenario')+' · '+sum+' / 26 · '+percent(sum,26);
+  };
+  weight.oninput();extra.oninput();
   const margin=$('#margin');
   let deliveryView=0;
   const setWindow=options('delivery',(box,view)=>{
@@ -194,9 +207,16 @@
     const errors=row.map((n,label)=>({n,label})).filter(m=>m.n && m.label!==actual)
       .sort((a,b)=>b.n-a.n||a.label-b.label);
     const groups=[{n:correct,label:actual},...errors];
-    box.querySelector('.sign-tiles').innerHTML=groups.map(({n,label})=>
-      ('<span class="'+(label===actual?'hit':'miss')+'">'+label+'</span>').repeat(n)
-    ).join('');
+    const tiles=[];
+    for(const {n,label} of groups){
+      for(let i=0;i<n;i++){
+        const tile=document.createElement('span');
+        tile.className=label===actual?'hit':'miss';
+        tile.textContent=String(label);
+        tiles.push(tile);
+      }
+    }
+    box.querySelector('.sign-tiles').replaceChildren(...tiles);
     box.querySelector('.right-count').textContent=correct+t(' correct',' richtig');
     box.querySelector('.wrong-count').textContent=(total-correct)+t(' incorrect',' falsch');
     box.querySelector('.signs').dataset.actual=String(actual);

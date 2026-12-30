@@ -407,3 +407,23 @@ code{opacity:.7}
  .row span{max-width:5.7rem}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* CVs use two separate links for each role so both languages work without JavaScript. */
+#downloads{min-width:0;scroll-margin-top:6.5rem}
+#downloads:focus-visible{outline:2px solid #85e7cb;outline-offset:6px;border-radius:4px}
+.cv h3{display:flex;align-items:baseline;gap:.45rem 1rem;justify-content:space-between;flex-wrap:wrap}
+.cv h3 small{font-size:.77rem;letter-spacing:.02em;color:#bfd6d2;font-weight:550}
+.cv-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;border-top:1px solid #ffffff36;padding:.65rem 0}
+.cv-row>span{line-height:1.45;font-size:.95rem;font-weight:610;max-width:22ch;text-wrap:balance}
+.cv-row>div{display:flex;gap:.55rem}
+.cv-row .pdf{padding:.49rem .64rem;border:1px solid #7edfc76b;font-size:.83rem;border-radius:.5rem;gap:.48rem;min-height:44px;color:#dcfff5}
+.cv-row .pdf .i{width:1rem;height:1rem}
+.cv-row .pdf:hover,.cv-row .pdf:focus-visible{background:#a2f6d8;color:#11292c}
+.check-case{border:1px solid var(--line);border-radius:.85rem;padding:1.1rem;margin:1.1rem 0;font-size:.94rem}
+.check-case h4{margin:0 0 .45rem;font-size:1.05rem}
+.check-case p{margin:.5rem 0;line-height:1.6}
+.check-case .range-row{margin-top:1.1rem;gap:.8rem}
+.check-case output{white-space:nowrap;font-weight:700}
+.check-case input{width:100%;margin:.65rem 0;accent-color:#36aa91}
+.check-case .decision{font-weight:680}
+@media(max-width:500px){.cv-row>span{max-width:100%;font-size:.9rem}.cv-row{padding:.8rem 0}.cv h3 small{width:auto}.check-case{padding:.85rem}}
